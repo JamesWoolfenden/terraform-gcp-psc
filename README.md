@@ -92,6 +92,19 @@ No modules.
 | <a name="output_service_attachment_id"></a> [service\_attachment\_id](#output\_service\_attachment\_id) | ID of the producer service attachment, to hand to consumers (null when the producer part is disabled) |
 <!-- END OF PRE-COMMIT-TERRAFORM DOCS HOOK -->
 
+## Disabling a part
+
+The consumer address (`google_compute_address.consumer`) and the Google APIs address (`google_compute_global_address.google_apis`) carry `lifecycle { prevent_destroy = true }`, because clients and DNS records point at those IPs and replacing them silently breaks them. `prevent_destroy` can't be variable-driven, so setting `consumer` or `google_apis` back to `null`, or changing anything that forces the address to be replaced (for example `ip_address` or `subnetwork`), fails at plan time.
+
+To turn a part off or deliberately replace its address, remove the address from state first, then apply:
+
+```shell
+terraform state rm 'module.psc.google_compute_address.consumer[0]'
+terraform state rm 'module.psc.google_compute_global_address.google_apis[0]'
+```
+
+Terraform then stops managing the address without deleting it; delete the orphaned address by hand (or `terraform import` it again) once nothing uses it.
+
 ## Role and Permissions
 
 <!-- BEGINNING OF PRE-COMMIT-PIKE DOCS HOOK -->
